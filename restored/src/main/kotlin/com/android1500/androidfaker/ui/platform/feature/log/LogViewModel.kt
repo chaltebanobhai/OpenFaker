@@ -40,9 +40,7 @@ class LogViewModel(private val repository: LogRepository) : ViewModel() {
             val needle = query.lowercase(Locale.ROOT)
             rows.filter { row ->
                 row.hookName.lowercase(Locale.ROOT).contains(needle) ||
-                    row.packageName.lowercase(Locale.ROOT).contains(needle) ||
-                    row.originalValue.lowercase(Locale.ROOT).contains(needle) ||
-                    row.spoofedValue.lowercase(Locale.ROOT).contains(needle)
+                    row.packageName.lowercase(Locale.ROOT).contains(needle)
             }
         }
     }.stateIn(viewModelScope, sharing, emptyList())

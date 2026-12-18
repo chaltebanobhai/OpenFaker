@@ -7,7 +7,6 @@ import com.androidfaker.data.repository.util.HookConfig
 internal class HookFieldRandomizer(
     private val packageName: String,
     private val hooks: HookRepository,
-    private val simSlotCount: () -> Int,
     private val generator: HookValueGenerator = HookValueGenerator(),
 ) {
     private fun current() = hooks.get(packageName) ?: HookConfig(pkgName = packageName)
@@ -16,6 +15,7 @@ internal class HookFieldRandomizer(
         val config = current()
         val enabled = when (id) {
             "imei" -> config.imei1Enabled
+            "imei2" -> config.imei2Enabled
             "android_id" -> config.androidIdEnabled
             "wifi_mac" -> config.wifiMacEnabled
             "wifi_ssid" -> config.wifiSsidEnabled
@@ -34,16 +34,11 @@ internal class HookFieldRandomizer(
             else -> false
         }
         if (!enabled) return
-        if (id == "imei") {
-            var changed = current().copy(imei1 = generator.imei())
-            if (simSlotCount() >= 2) changed = changed.copy(imei2 = generator.imei())
-            hooks.put(changed)
-            return
-        }
         val value = when (id) {
+            "imei", "imei2" -> generator.imei()
             "android_id" -> generator.hex(16)
             "wifi_mac", "wifi_bssid", "bluetooth_mac" -> generator.mac()
-            "wifi_ssid" -> "WiFi_${generator.hex(6)}"
+            "wifi_ssid" -> generator.ssid()
             "sim_subscriber_id" -> generator.decimal(15)
             "sim_serial" -> generator.decimal(20)
             "mobile_no" -> generator.phoneNumber()

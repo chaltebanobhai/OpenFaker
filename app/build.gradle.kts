@@ -9,9 +9,9 @@ android {
     defaultConfig {
         applicationId = "com.android1500.androidfaker.recovery"
         minSdk = 27
-        targetSdk = 36
-        versionCode = 20260521
-        versionName = "1.0.0"
+        targetSdk = 37
+        versionCode = 20261218
+        versionName = "1.1.0"
     }
     buildTypes {
         debug {

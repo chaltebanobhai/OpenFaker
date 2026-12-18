@@ -13,7 +13,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun EditDialog(title: String, value: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
+internal fun EditDialog(title: String, value: String, isDrm: Boolean, onSave: (String) -> Unit, onDismiss: () -> Unit) {
     // Original remember has no value key: repository changes do not replace an in-progress edit.
     var edited by remember { mutableStateOf(value) }
     AlertDialog(
@@ -21,9 +21,13 @@ internal fun EditDialog(title: String, value: String, onSave: (String) -> Unit, 
         title = { Text("Edit $title") },
         text = {
             OutlinedTextField(edited, { edited = it }, modifier = Modifier.fillMaxWidth(), singleLine = true,
+                isError = isDrm && edited.isBlank(),
+                supportingText = if (isDrm) {
+                    { Text("Use a nonblank ID or generate one. Restart the selected app after changes. Turn off to restore the system ID.") }
+                } else null,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace))
         },
-        confirmButton = { Button(onClick = { onSave(edited) }) { Text("Save") } },
+        confirmButton = { Button(enabled = !isDrm || edited.isNotBlank(), onClick = { onSave(edited) }) { Text("Save") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }

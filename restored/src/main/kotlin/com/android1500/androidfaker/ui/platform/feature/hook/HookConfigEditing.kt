@@ -2,30 +2,35 @@ package com.android1500.androidfaker.ui.platform.feature.hook
 
 import com.androidfaker.data.repository.util.HookConfig
 
-/** Pure helpers recovered from HookViewModelKt; no persistence, hooks or root commands. */
-internal fun HookConfig.withHookEnabled(id: String, enabled: Boolean): HookConfig = when (id) {
-    "imei" -> copy(imei1Enabled = enabled, imei2Enabled = enabled)
-    "android_id" -> copy(androidIdEnabled = enabled)
-    "wifi_mac" -> copy(wifiMacEnabled = enabled)
-    "wifi_ssid" -> copy(wifiSsidEnabled = enabled)
-    "wifi_bssid" -> copy(wifiBssidEnabled = enabled)
-    "bluetooth_mac" -> copy(bluetoothMacEnabled = enabled)
-    "sim_subscriber_id" -> copy(simSubscriberIdEnabled = enabled)
-    "sim_serial" -> copy(simSerialEnabled = enabled)
-    "mobile_no" -> copy(mobileNoEnabled = enabled)
-    "sim_country" -> copy(simCountryEnabled = enabled)
-    "hw_serial" -> copy(hwSerialEnabled = enabled)
-    "ads_id" -> copy(adsIdEnabled = enabled)
-    "media_drm" -> copy(mediaDrmEnabled = enabled)
-    "gsf_id" -> copy(gsfIdEnabled = enabled)
-    "app_set_id" -> copy(appSetIdEnabled = enabled)
-    "ip_address" -> copy(ipAddressEnabled = enabled)
-    else -> this
+/** Fill empty fields on first enable, keeping manually edited and imported values. */
+internal fun HookConfig.withHookEnabled(id: String, enabled: Boolean): HookConfig {
+    val generator by lazy { HookValueGenerator() }
+    fun String?.initial(generate: () -> String) = if (enabled && isNullOrBlank()) generate() else this
+    return when (id) {
+        "imei" -> copy(imei1Enabled = enabled, imei1 = imei1.initial { generator.imei() })
+        "imei2" -> copy(imei2Enabled = enabled, imei2 = imei2.initial { generator.imei() })
+        "sim_country" -> copy(simCountryEnabled = enabled)
+        "android_id" -> copy(androidIdEnabled = enabled, androidId = androidId.initial { generator.hex(16) })
+        "wifi_mac" -> copy(wifiMacEnabled = enabled, wifiMac = wifiMac.initial { generator.mac() })
+        "wifi_ssid" -> copy(wifiSsidEnabled = enabled, wifiSsid = wifiSsid.initial { generator.ssid() })
+        "wifi_bssid" -> copy(wifiBssidEnabled = enabled, wifiBssid = wifiBssid.initial { generator.mac() })
+        "bluetooth_mac" -> copy(bluetoothMacEnabled = enabled, bluetoothMac = bluetoothMac.initial { generator.mac() })
+        "sim_subscriber_id" -> copy(simSubscriberIdEnabled = enabled, simSubscriberId = simSubscriberId.initial { generator.decimal(15) })
+        "sim_serial" -> copy(simSerialEnabled = enabled, simSerial = simSerial.initial { generator.decimal(20) })
+        "mobile_no" -> copy(mobileNoEnabled = enabled, mobileNo = mobileNo.initial { generator.phoneNumber() })
+        "hw_serial" -> copy(hwSerialEnabled = enabled, hwSerial = hwSerial.initial { generator.hardwareSerial() })
+        "ads_id" -> copy(adsIdEnabled = enabled, adsId = adsId.initial { generator.uuidShape() })
+        "media_drm" -> copy(mediaDrmEnabled = enabled, mediaDrm = mediaDrm.initial { generator.hex(32) })
+        "gsf_id" -> copy(gsfIdEnabled = enabled, gsfId = gsfId.initial { generator.gsfId() })
+        "app_set_id" -> copy(appSetIdEnabled = enabled, appSetId = appSetId.initial { generator.uuidShape() })
+        "ip_address" -> copy(ipAddressEnabled = enabled, ipAddress = ipAddress.initial { generator.ipv4() })
+        else -> this
+    }
 }
 
-/** The original generic editor changes only IMEI slot 1; slot 2 has a separate handler. */
 internal fun HookConfig.withHookValue(id: String, value: String): HookConfig = when (id) {
     "imei" -> copy(imei1 = value)
+    "imei2" -> copy(imei2 = value)
     "android_id" -> copy(androidId = value)
     "wifi_mac" -> copy(wifiMac = value)
     "wifi_ssid" -> copy(wifiSsid = value)
@@ -53,23 +58,11 @@ internal fun HookConfig.withDeviceModel(model: Model, osVersion: String, enabled
     releaseVersion = osVersion, sdk = model.sdk, host = model.host, user = model.user,
 )
 
-internal val defaultHookData: List<HookData> = listOf(
-    HookData("imei", "IMEI"), HookData("android_id", "Android ID"),
-    HookData("wifi_mac", "WiFi MAC"), HookData("wifi_ssid", "WiFi SSID"),
-    HookData("wifi_bssid", "WiFi BSSID"), HookData("bluetooth_mac", "Bluetooth MAC"),
-    HookData("sim_subscriber_id", "SIM Subscriber ID"), HookData("sim_serial", "SIM Serial"),
-    HookData("mobile_no", "Mobile Number"), HookData("sim_country", "SIM Country"),
-    HookData("hw_serial", "Hardware Serial"), HookData("ads_id", "Advertising ID"),
-    HookData("media_drm", "Media DRM ID"), HookData("gsf_id", "GSF ID"),
-    HookData("app_set_id", "App Set ID"), HookData("ip_address", "IP Address"),
-)
-
-/** Repository observation from HookViewModel's OooOOO0 coroutine, including null-config semantics. */
-internal fun HookState.withObservedConfig(config: HookConfig?): HookState {
-    if (config == null) return copy(hookData = defaultHookData)
-    val rows = listOf(
-        HookData("imei", "IMEI", config.imei1,
-            if (simSlotCount >= 2) config.imei2 ?: "" else "Not set", config.imei1Enabled),
+internal fun HookState.withObservedConfig(saved: HookConfig?): HookState {
+    val config = saved ?: HookConfig()
+    val rows = listOfNotNull(
+        HookData("imei", if (simSlotCount >= 2) "IMEI · SIM 1" else "IMEI", config.imei1, checked = config.imei1Enabled),
+        if (simSlotCount >= 2) HookData("imei2", "IMEI · SIM 2", config.imei2, checked = config.imei2Enabled) else null,
         HookData("android_id", "Android ID", config.androidId, checked = config.androidIdEnabled),
         HookData("wifi_mac", "WiFi MAC", config.wifiMac, checked = config.wifiMacEnabled),
         HookData("wifi_ssid", "WiFi SSID", config.wifiSsid, checked = config.wifiSsidEnabled),
@@ -81,7 +74,7 @@ internal fun HookState.withObservedConfig(config: HookConfig?): HookState {
         HookData("sim_country", "SIM Country", config.simCountryName ?: config.simCountryIso, checked = config.simCountryEnabled),
         HookData("hw_serial", "Hardware Serial", config.hwSerial, checked = config.hwSerialEnabled),
         HookData("ads_id", "Advertising ID", config.adsId, checked = config.adsIdEnabled),
-        HookData("media_drm", "Media DRM ID", config.mediaDrm, checked = config.mediaDrmEnabled),
+        HookData("media_drm", "MediaDRM device ID", config.mediaDrm, checked = config.mediaDrmEnabled),
         HookData("gsf_id", "GSF ID", config.gsfId, checked = config.gsfIdEnabled),
         HookData("app_set_id", "App Set ID", config.appSetId, checked = config.appSetIdEnabled),
         HookData("ip_address", "IP Address", config.ipAddress, checked = config.ipAddressEnabled),

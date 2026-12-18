@@ -69,18 +69,13 @@ fun LogItem(log: LogEntity) {
             Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 ValueDot(colors.tertiary)
-                Text(log.spoofedValue.ifEmpty { "<empty>" }, color = colors.onSurface,
+                Text("Substitution recorded • Values hidden", color = colors.onSurface,
                     fontFamily = FontFamily.Monospace, style = typography.bodySmall,
                     maxLines = if (expanded) 5 else 1, overflow = TextOverflow.Ellipsis)
             }
             AnimatedVisibility(expanded, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                 Column(Modifier.padding(top = 8.dp)) {
                     HorizontalDivider(Modifier.padding(bottom = 8.dp), color = colors.outline.copy(alpha = 0.3f))
-                    ValueDetail("Original", log.originalValue, colors.error.copy(alpha = 0.8f),
-                        colors.error.copy(alpha = 0.6f), 3)
-                    Spacer(Modifier.height(6.dp))
-                    ValueDetail("Spoofed", log.spoofedValue, colors.tertiary, colors.tertiary, 5)
-                    Spacer(Modifier.height(6.dp))
                     Text(log.packageName, color = colors.onSurfaceVariant.copy(alpha = 0.5f),
                         fontFamily = FontFamily.Monospace, style = typography.labelSmall)
                     Text(detailedLogTime.format(Date(log.timestamp)),
@@ -95,17 +90,4 @@ fun LogItem(log: LogEntity) {
 private fun ValueDot(color: Color) {
     Box(Modifier.size(8.dp).background(color, CircleShape))
     Spacer(Modifier.width(8.dp))
-}
-
-@Composable
-private fun ValueDetail(label: String, value: String, color: Color, dotColor: Color, lines: Int) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        ValueDot(dotColor)
-        Column {
-            Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                style = MaterialTheme.typography.labelSmall)
-            Text(value.ifEmpty { "<empty>" }, color = color, fontFamily = FontFamily.Monospace,
-                style = MaterialTheme.typography.bodySmall, maxLines = lines, overflow = TextOverflow.Ellipsis)
-        }
-    }
 }

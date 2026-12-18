@@ -87,7 +87,7 @@ class LoggerProxy(
         val name = currentPackageName
         if (initialized.get() && name != null) {
             queue.trySend(LogEntity(hookName = hookName, packageName = name,
-                originalValue = originalValue.orEmpty(), spoofedValue = spoofedValue.orEmpty()))
+                originalValue = "[redacted]", spoofedValue = "[redacted]"))
         }
     }
 }

@@ -21,7 +21,7 @@ import com.androidfaker.ui.platform.component.switch.FakerSwitch
 internal fun DeviceIdItem(item: HookData, onToggle: (Boolean) -> Unit, onEdit: (String) -> Unit, onRandom: () -> Unit) {
     var editing by remember { mutableStateOf(false) }
     if (editing) {
-        EditDialog(item.title, item.value ?: "", onSave = { onEdit(it); editing = false }, onDismiss = { editing = false })
+        EditDialog(item.title, item.value ?: "", isDrm = item.id == "media_drm", onSave = { onEdit(it); editing = false }, onDismiss = { editing = false })
     }
     val colors = MaterialTheme.colorScheme
     Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), shape = RoundedCornerShape(16.dp),

@@ -84,7 +84,7 @@ internal class HookCatalogRandomizer(
             imei2 = if (imei2Enabled) generator.imei() else imei2,
             androidId = if (androidIdEnabled) generator.hex(16) else androidId,
             wifiMac = if (wifiMacEnabled) generator.mac() else wifiMac,
-            wifiSsid = if (wifiSsidEnabled) "WiFi_${generator.hex(6)}" else wifiSsid,
+            wifiSsid = if (wifiSsidEnabled) generator.ssid() else wifiSsid,
             wifiBssid = if (wifiBssidEnabled) generator.mac() else wifiBssid,
             bluetoothMac = if (bluetoothMacEnabled) generator.mac() else bluetoothMac,
             simSubscriberId = if (simSubscriberIdEnabled) generator.decimal(15) else simSubscriberId,

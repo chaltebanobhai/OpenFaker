@@ -66,7 +66,7 @@ internal fun LogScreenContent(
                                 value = filter.searchQuery,
                                 onValueChange = onSearch,
                                 modifier = Modifier.fillMaxWidth(),
-                                placeholder = { Text("Search logs...") },
+                                placeholder = { Text("Search hook or package") },
                                 singleLine = true,
                                 textStyle = MaterialTheme.typography.bodyMedium,
                                 colors = OutlinedTextFieldDefaults.colors(

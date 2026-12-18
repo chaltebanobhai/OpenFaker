@@ -28,10 +28,10 @@ class IdentifierHooker(private val logger: HookLogSink) : BaseHookItem() {
             bridge.hook(type.getDeclaredMethod("getImei")).intercept(stringResult("IMEI", { config.imei1Enabled }, { config.imei1 }))
             bridge.hook(type.getDeclaredMethod("getImei", Int::class.javaPrimitiveType)).intercept { chain ->
                 val original = chain.proceed()
-                if (!config.imei1Enabled) original else {
-                    val slot = chain.args[0] as Int
-                    if (slot == 0) replace(original, "IMEI-Slot0", true, config.imei1)
-                    else replace(original, "IMEI-Slot1", config.imei2Enabled, config.imei2)
+                when (chain.args.firstOrNull()) {
+                    0 -> replace(original, "IMEI-Slot0", config.imei1Enabled, config.imei1)
+                    1 -> replace(original, "IMEI-Slot1", config.imei2Enabled, config.imei2)
+                    else -> original
                 }
             }
         }
@@ -52,17 +52,9 @@ class IdentifierHooker(private val logger: HookLogSink) : BaseHookItem() {
         attempt("MediaDrm.getPropertyByteArray") {
             bridge.hook(classLoader.loadClass("android.media.MediaDrm").getMethod("getPropertyByteArray", String::class.java)).intercept { chain ->
                 val original = chain.proceed()
-                val bytes = original as? ByteArray
-                val value = config.mediaDrm
-                // The recovered payload does not consult mediaDrmEnabled here.
-                if (bytes != null && bytes.isNotEmpty() && chain.args[0] == "deviceUniqueId" && !value.isNullOrEmpty()) {
-                    val replacement = generateMediaDrmByteArray(value, bytes.size)
-                    if (!bytes.contentEquals(replacement)) {
-                        fun hex(data: ByteArray) = data.joinToString("") { "%02x".format(it) }.take(32)
-                        logger.log("MediaDRM", hex(bytes), hex(replacement))
-                        replacement
-                    } else original
-                } else original
+                val result = mediaDrmResult(original, chain.args.firstOrNull(), config.mediaDrmEnabled, config.mediaDrm)
+                if (result !== original) logger.log("MediaDRM", null, null)
+                result
             }
         }
         install("com.google.android.gms.ads.identifier.AdvertisingIdClient\$Info", "getId", "AdvertisingIdClient.Info.getId", callback = stringResult("AdsID-Client", { config.adsIdEnabled }, { config.adsId }))
@@ -191,11 +183,6 @@ class IdentifierHooker(private val logger: HookLogSink) : BaseHookItem() {
                 }
             })
         }
-    }
-
-    internal fun generateMediaDrmByteArray(value: String, length: Int): ByteArray {
-        val bytes = value.toByteArray(Charsets.UTF_8)
-        return ByteArray(length) { index -> if (index < bytes.size) bytes[index] else (Math.random() * 256).toInt().toByte() }
     }
 
     private companion object { const val APP_SET_ID_DESCRIPTOR = "com.google.android.gms.appset.internal.IAppSetIdCallback" }

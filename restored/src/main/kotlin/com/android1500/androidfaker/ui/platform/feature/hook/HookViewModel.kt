@@ -37,7 +37,7 @@ class HookViewModel(
     private val scopes = HookScopeActions(packageName, selections.state, selections::update,
         viewModelScope, lsposedServiceManager::getScope, lsposedServiceManager::removeScope,
         lsposedServiceManager::addScope, ioDispatcher)
-    private val fields = HookFieldRandomizer(packageName, hookRepository, { selections.state.value.simSlotCount })
+    private val fields = HookFieldRandomizer(packageName, hookRepository)
     private val catalogs = HookCatalogRandomizer(selections, hookRepository, deviceRepository,
         carrierRepository, viewModelScope, ioDispatcher = ioDispatcher, mainDispatcher = mainDispatcher)
 

@@ -27,7 +27,8 @@ internal class HookValueGenerator(
     }
 
     fun decimal(length: Int): String = buildString { for (i in 1..length) append(('0'..'9').random(random)) }
-    fun hex(length: Int): String = buildString { for (i in 1..length) append(HEX.random(random)) }
+    fun hex(length: Int): String = buildString { for (i in 1..length) append(HEX[secure.nextInt(HEX.length)]) }
+    fun ssid(): String = "WiFi_${hex(6)}"
     fun mac(): String = (1..6).joinToString(":") { String.format("%02X", random.nextInt(256)) }
     fun hardwareSerial(): String = buildString { repeat(10) { append(SERIAL.random(random)) } }
     // This is UUID-shaped, not an RFC version/variant-constrained UUID generator.

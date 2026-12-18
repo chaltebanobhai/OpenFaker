@@ -33,7 +33,7 @@
 **/.gradle/
 **/.kotlin/
 **/.idea/
-**/src/test/
+!/restored/src/test/
 **/src/androidTest/
 local.properties
 *.iml
