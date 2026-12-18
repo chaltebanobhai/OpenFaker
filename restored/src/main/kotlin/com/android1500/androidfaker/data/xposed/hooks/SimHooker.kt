@@ -67,7 +67,7 @@ class SimHooker(private val logger: HookLogSink) : BaseHookItem() {
         val original = chain.proceed()
         if (config.simCountryEnabled) {
             // Keep original strict parsing: malformed configured MCC/MNC throws.
-            val replacement = value()?.toInt()
+            val replacement = value()?.toIntOrNull()
             if (replacement != null && original?.toString() != replacement.toString()) {
                 logger.log(label, original?.toString(), replacement.toString())
                 return@Interceptor replacement

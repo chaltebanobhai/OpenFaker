@@ -14,6 +14,7 @@ import kotlinx.serialization.json.Json
 
 /** Direct-source replacement for the original native/in-memory DEX packaging. */
 class ModuleMain : XposedModule() {
+    private var listener: android.content.SharedPreferences.OnSharedPreferenceChangeListener? = null
     private val attached = AtomicBoolean(false)
     private var entry: IHookEntry? = null
     private var logger: LoggerProxy? = null
@@ -42,20 +43,22 @@ class ModuleMain : XposedModule() {
     }
 
     private fun initialize(context: Context, loader: ClassLoader, packageName: String) {
-        val encoded = getRemotePreferences("hooks").getString("hooks", null)
-        if (encoded.isNullOrEmpty()) { log(4, TAG, "no configs JSON for $packageName"); return }
-        val configs = runCatching { json.decodeFromString<Map<String, HookConfig>>(encoded) }.getOrDefault(emptyMap())
-        if (configs.isEmpty()) { log(4, TAG, "empty configs map for $packageName"); return }
-        val config = configs[packageName] ?: return
-        if (!config.isAvailable()) { log(4, TAG, "config not available for $packageName"); return }
-        // The recovered hook classes are compiled into this APK, so no encrypted DEX,
-        // signing-certificate-derived initialization, JNI library or loader is needed.
+        val prefs = getRemotePreferences("hooks")
+        fun current() = prefs.getString("hooks", null)?.let {
+            json.decodeFromString<Map<String, HookConfig>>(it)[packageName]
+        } ?: HookConfig(pkgName = packageName)
         val sink = logger ?: createLogger(moduleApplicationInfo.packageName).also { logger = it }
         val hooks = entry ?: createEntry(sink).also { entry = it }
         try { sink.init(context) } catch (error: Throwable) {
             log(5, TAG, "LoggerProxy init failed: ${error.message}")
         }
-        hooks.hook(XposedHookBridge(this), loader, config)
+        hooks.hook(XposedHookBridge(this), loader, current())
+        listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == null || key == "hooks") runCatching { hooks.update(current()) }
+                .onFailure { log(5, TAG, "Configuration refresh failed", it) }
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        hooks.update(current())
         log(4, TAG, "hooks registered for $packageName")
     }
 

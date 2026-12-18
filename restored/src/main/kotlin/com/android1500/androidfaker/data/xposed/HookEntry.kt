@@ -9,6 +9,11 @@ import com.androidfaker.data.repository.util.HookConfig
 class HookEntry(logger: HookLogSink) : IHookEntry {
     private val items = listOf(DeviceHooker(logger), IdentifierHooker(logger), SimHooker(logger), WifiHooker(logger), IpAddressHooker(logger))
 
+    override fun update(config: HookConfig) {
+        for (item in items) item.config = config
+        (items.first() as DeviceHooker).applyFields()
+    }
+
     override fun hook(bridge: IHookBridge, classLoader: ClassLoader, config: HookConfig) {
         for (item in items) {
             try {

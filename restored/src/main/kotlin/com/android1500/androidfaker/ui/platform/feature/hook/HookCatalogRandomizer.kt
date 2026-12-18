@@ -35,6 +35,33 @@ internal class HookCatalogRandomizer(
     private fun HookConfig.withSim(sim: SimSelection) = copy(simCountryName = sim.country,
         simOperatorName = sim.operator, simMccMnc = sim.code, simCountryIso = sim.iso)
 
+    fun applyAll() = scope.launch {
+        try {
+            val state = selections.state.value
+            val initial = selections.currentConfig()
+            val model = state.selectedModel ?: withContext(ioDispatcher) {
+                val manufacturer = initial.manufacturer ?: devices.getManufacturers().firstOrNull()?.manufacture
+                val models = manufacturer?.let { devices.getModels(it) }.orEmpty()
+                models.firstOrNull { it.model == initial.model } ?: models.firstOrNull()
+            } ?: error("Device catalog is unavailable")
+            val sim = if (initial.simMccMnc.isNullOrBlank()) withContext(ioDispatcher) {
+                randomSim(initial.simCountryName) ?: error("Carrier catalog is unavailable")
+            } else null
+            var config = selections.currentConfig()
+            for (row in state.hookData) config = config.withHookEnabled(row.id, true)
+            if (sim != null) config = config.withSim(sim)
+            val version = state.selectedOsVersion.ifBlank { initial.releaseVersion ?: model.releaseVersion }
+            hooks.put(config.withDeviceModel(model, version, true))
+            selections.restoreSavedSelections()
+            selections.update { it.copy(selectedModel = model, selectedManufacture = model.manufacture,
+                selectedOsVersion = version, scopeSuccessMessage = if (it.isInModuleScope)
+                    "Saved all settings for this app" else "Saved. Add this app to scope to activate hooks.") }
+        } catch (error: Exception) {
+            if (error is kotlinx.coroutines.CancellationException) throw error
+            selections.update { it.copy(scopeErrorMessage = error.message ?: "Could not apply settings") }
+        }
+    }
+
     fun randomizeSim() = scope.launch(ioDispatcher) {
         val lockedCountry = if (selections.currentConfig().simCountryLocked) selections.currentConfig().simCountryName else null
         val sim = randomSim(lockedCountry) ?: return@launch

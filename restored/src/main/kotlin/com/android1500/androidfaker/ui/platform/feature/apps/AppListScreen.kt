@@ -29,7 +29,7 @@ import com.androidfaker.ui.platform.component.dialog.FakerBasicDialog
 @Composable
 fun AppListScreen(viewModel: AppListViewModel, onOpenApp: (AppItem) -> Unit, bottomInnerPadding: Dp = 0.dp) {
     val state by viewModel.state.collectAsState()
-    AppListScreenContent(state, onOpenApp, viewModel::setQuery, viewModel::clearQuery,
+    AppListScreenContent(state, { app -> viewModel.clearQuery(); onOpenApp(app) }, viewModel::setQuery, viewModel::clearQuery,
         viewModel::setSortType, viewModel::refresh, viewModel::forceStop, viewModel::clearAppData,
         viewModel::uninstall, viewModel::toggleProfile, viewModel::dismissDialog,
         viewModel::confirmDisableProfile, viewModel::dismissDialog, bottomInnerPadding)
@@ -93,8 +93,7 @@ internal fun AppListScreenContent(
                 modifier = Modifier.fillMaxSize().padding(padding).testTag("AppListRefresh")) {
                 LazyColumn(Modifier.fillMaxSize().testTag("AppList"), contentPadding = PaddingValues(
                     start = 12.dp, top = 12.dp, end = 12.dp, bottom = bottomInnerPadding + 12.dp)) {
-                    // The recovered list uses positional identity (no explicit item key).
-                    items(state.appList) { app ->
+                    items(state.appList, key = { it.packageName }) { app ->
                         AppListItem(app, onClick = { onOpenApp(app) },
                             onForceStopClick = { onForceStop(app.packageName) },
                             onClearDataClick = { onClearData(app.packageName) },

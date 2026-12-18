@@ -7,7 +7,7 @@ abstract class BaseHookItem {
     var isLoad = false
         private set
     val simpleName: String get() = javaClass.simpleName
-    lateinit var config: HookConfig
+    @Volatile lateinit var config: HookConfig
     lateinit var bridge: IHookBridge
 
     open fun entry(classLoader: ClassLoader) { isLoad = true }

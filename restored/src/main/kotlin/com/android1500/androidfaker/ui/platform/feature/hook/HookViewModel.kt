@@ -48,6 +48,7 @@ class HookViewModel(
     fun toggleField(id: String, enabled: Boolean) = selections.toggleField(id, enabled)
     fun editValue(id: String, value: String) = selections.editValue(id, value)
     fun randomizeField(id: String) = fields.randomize(id)
+    fun applyAll() = catalogs.applyAll()
     fun randomizeAll() = catalogs.randomizeAll()
     fun toggleFingerprint(enabled: Boolean) = selections.toggleFingerprint(enabled)
     fun selectManufacturer(value: String) = selections.selectManufacturer(value)

@@ -7,6 +7,7 @@ internal sealed interface HookEditorAction {
     data class ToggleField(val id: String, val enabled: Boolean) : HookEditorAction
     data class EditField(val id: String, val value: String) : HookEditorAction
     data class RandomField(val id: String) : HookEditorAction
+    data object ApplyAll : HookEditorAction
     data object RandomizeAll : HookEditorAction
     data object ClearConfig : HookEditorAction
     data class ToggleFingerprint(val enabled: Boolean) : HookEditorAction
@@ -38,6 +39,7 @@ internal fun HookViewModel.handle(action: HookEditorAction) {
         is HookEditorAction.ToggleField -> toggleField(action.id, action.enabled)
         is HookEditorAction.EditField -> editValue(action.id, action.value)
         is HookEditorAction.RandomField -> randomizeField(action.id)
+        HookEditorAction.ApplyAll -> applyAll()
         HookEditorAction.RandomizeAll -> randomizeAll()
         HookEditorAction.ClearConfig -> clearConfig()
         is HookEditorAction.ToggleFingerprint -> toggleFingerprint(action.enabled)

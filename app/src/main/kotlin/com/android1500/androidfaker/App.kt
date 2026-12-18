@@ -22,6 +22,7 @@ import com.android1500.androidfaker.data.platform.manager.LsposedServiceManager
 import com.android1500.androidfaker.data.platform.datasource.disk.HookDiskSourceImpl
 import kotlinx.serialization.json.Json
 import com.tencent.mmkv.MMKV
+import kotlinx.coroutines.launch
 import java.io.File
 
 /** Application services and repositories shared by the screens and hook logger. */
@@ -47,12 +48,19 @@ open class App : Application(), LoggerHost {
     val lsposedServiceManager = LsposedServiceManager()
     val hookDiskSource by lazy {
         HookDiskSourceImpl(json,
-            lsposedServiceManager.preferences(this, HookDiskSourceImpl.STORAGE_NAME))
+            getSharedPreferences(HookDiskSourceImpl.STORAGE_NAME, MODE_PRIVATE))
     }
 
     override fun onCreate() {
         super.onCreate()
         lsposedServiceManager.init()
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main.immediate).launch {
+            lsposedServiceManager.state.collect { connection ->
+                if (connection is com.android1500.androidfaker.data.platform.manager.ServiceConnection.Connected) {
+                    hookDiskSource.connect(connection.service.preferences(HookDiskSourceImpl.STORAGE_NAME))
+                }
+            }
+        }
     }
 
     val database: AppDatabase by lazy {

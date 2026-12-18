@@ -21,8 +21,9 @@ interface HookDiskSource {
  */
 class HookDiskSourceImpl(
     private val json: Json,
-    private val preferences: SharedPreferences,
+    private var preferences: SharedPreferences,
 ) : HookDiskSource {
+    private var localPreferences: SharedPreferences? = preferences
     private val state = MutableStateFlow(read())
     override val configs = state.asStateFlow()
 
@@ -35,14 +36,28 @@ class HookDiskSourceImpl(
         preferences.registerOnSharedPreferenceChangeListener(listener)
     }
 
+    @Synchronized fun connect(remote: SharedPreferences) {
+        if (preferences === remote) return
+        val local = state.value
+        val merged = local + (remote.getString(STORAGE_NAME, null)?.let {
+            json.decodeFromString<Map<String, HookConfig>>(it)
+        } ?: emptyMap())
+        preferences.unregisterOnSharedPreferenceChangeListener(listener)
+        preferences = remote
+        preferences.registerOnSharedPreferenceChangeListener(listener)
+        if (local.isNotEmpty()) update(merged) else state.value = merged
+        localPreferences?.edit()?.remove(STORAGE_NAME)?.apply()
+        localPreferences = null
+    }
+
     override fun get(packageName: String): HookConfig? = state.value[packageName]
 
-    override fun put(config: HookConfig) {
+    @Synchronized override fun put(config: HookConfig) {
         val packageName = requireNotNull(config.pkgName) { "HookConfig.pkgName is required" }
         update(state.value + (packageName to config))
     }
 
-    override fun remove(packageName: String) = update(state.value - packageName)
+    @Synchronized override fun remove(packageName: String) = update(state.value - packageName)
 
     private fun read(): Map<String, HookConfig> {
         val encoded = preferences.getString(STORAGE_NAME, null) ?: return emptyMap()

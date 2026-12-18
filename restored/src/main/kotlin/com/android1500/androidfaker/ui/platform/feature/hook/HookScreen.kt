@@ -99,6 +99,8 @@ internal fun HookScreenContent(appName: String, packageName: String, state: Hook
                     }
                 }
             })
+            Button(onClick = { onAction(HookEditorAction.ApplyAll) }, enabled = state.hookData.isNotEmpty(),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) { Text("Apply all IDs and fingerprint") }
             TabRow(pager.currentPage) {
                 listOf("Device ID", "Fingerprint").forEachIndexed { index, title ->
                     Tab(selected = pager.currentPage == index, onClick = { scope.launch { pager.animateScrollToPage(index) } },

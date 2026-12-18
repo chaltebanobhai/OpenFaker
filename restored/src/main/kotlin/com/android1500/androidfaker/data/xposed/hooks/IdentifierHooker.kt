@@ -64,7 +64,7 @@ class IdentifierHooker(private val logger: HookLogSink) : BaseHookItem() {
                 if (binder != null) runCatching {
                     if (binder.interfaceDescriptor == APP_SET_ID_DESCRIPTOR) {
                         val parcel = chain.args[1] as? Parcel
-                        if (parcel != null && parcel.dataSize() == 260) interceptAppSetId(parcel, config.appSetId!!)
+                        if (parcel != null && parcel.dataSize() == 260) config.appSetId?.let { interceptAppSetId(parcel, it) }
                     }
                 }
             }
@@ -127,6 +127,7 @@ class IdentifierHooker(private val logger: HookLogSink) : BaseHookItem() {
 
     internal fun interceptGsfId(result: Any?, args: List<Any?>): Any? {
         if (!config.gsfIdEnabled || config.gsfId.isNullOrEmpty() || args.size <= 1 || args[0] !is Uri || result == null) return null
+        val newId = config.gsfId?.toULongOrNull(16)?.toLong() ?: return null
         val uri = args[0].toString().lowercase(Locale.getDefault())
         val cursor = result as Cursor
         val requested = uri.startsWith("content://com.google.android.gsf.gservices") && args.size > 3 && args[3] != null && (args[3] as Array<*>).contains("android_id")
@@ -138,7 +139,6 @@ class IdentifierHooker(private val logger: HookLogSink) : BaseHookItem() {
             val rowKey = cursor.getString(key)
             val old = cursor.getString(value)
             if (rowKey != "android_id" || old == null) copyColumns(cursor, replacement) else {
-                val newId = config.gsfId!!.lowercase(Locale.ROOT).toLong(16)
                 if (old.toLongOrNull() == newId) copyColumns(cursor, replacement) else {
                     replacement.addRow(arrayOf<Any>("android_id", newId))
                     logger.log("GSF-ID", old, newId.toString())
