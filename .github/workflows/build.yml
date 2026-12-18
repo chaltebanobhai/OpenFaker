@@ -31,7 +31,7 @@ jobs:
       - name: Install Android SDK
         run: sdkmanager 'platforms;android-37.0' 'build-tools;36.0.0'
       - name: Build APK
-        run: ./gradlew :app:assembleDebug --no-daemon --console=plain
+        run: ./gradlew :restored:testDebugUnitTest :app:assembleDebug --no-daemon --console=plain
       - name: Upload APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
