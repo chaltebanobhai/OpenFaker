@@ -10,8 +10,8 @@ android {
         applicationId = "com.android1500.androidfaker.recovery"
         minSdk = 27
         targetSdk = 37
-        versionCode = 20261219
-        versionName = "1.2.0"
+        versionCode = 20261220
+        versionName = "1.2.1"
     }
     buildTypes {
         debug {
